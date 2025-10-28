@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { getAuth, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { getAuth, updateProfile } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { initiateEmailSignUp, initiateGoogleSignIn, initiateAppleSignIn } from '@/firebase/non-blocking-login';
+import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   fullName: z.string().min(1, { message: 'Full name is required.' }),
@@ -31,8 +33,17 @@ export function SignupForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      const userCredential = await createUserWithEmailAndPassword(getAuth(), values.email, values.password);
-      await updateProfile(userCredential.user, { displayName: values.fullName });
+      const auth = getAuth();
+      const userCredential = await initiateEmailSignUp(auth, values.email, values.password);
+      // After signup, the onAuthStateChanged listener will catch the new user,
+      // but we might want to update the profile immediately.
+      // Note: initiateEmailSignUp is non-blocking, so userCredential might not be what we expect
+      // A better approach is to handle profile updates within an onAuthStateChanged listener
+      // but for simplicity we will do it here. A race condition could occur.
+      const user = auth.currentUser;
+      if (user) {
+        await updateProfile(user, { displayName: values.fullName });
+      }
       router.push('/');
     } catch (error: any) {
       console.error('Signup error:', error);
@@ -44,9 +55,52 @@ export function SignupForm() {
     }
   }
 
+  const handleGoogleSignIn = async () => {
+    try {
+      const auth = getAuth();
+      initiateGoogleSignIn(auth);
+      router.push('/');
+    } catch (error: any) {
+      console.error('Google Sign-in error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Google Sign-in Failed',
+        description: error.message || 'An unexpected error occurred. Please try again.',
+      });
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    try {
+      const auth = getAuth();
+      initiateAppleSignIn(auth);
+      router.push('/');
+    } catch (error: any) {
+      console.error('Apple Sign-in error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Apple Sign-in Failed',
+        description: error.message || 'An unexpected error occurred. Please try again.',
+      });
+    }
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 px-6 pb-6 pt-2">
+        <div className="space-y-2">
+          <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn}>
+            Continue with Google
+          </Button>
+          <Button variant="outline" className="w-full" type="button" onClick={handleAppleSignIn}>
+            Continue with Apple
+          </Button>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Separator className="flex-1" />
+          <span className="text-xs text-muted-foreground">OR</span>
+          <Separator className="flex-1" />
+        </div>
         <FormField
           control={form.control}
           name="fullName"

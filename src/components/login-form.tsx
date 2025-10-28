@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { initiateEmailSignIn, initiateGoogleSignIn, initiateAppleSignIn } from '@/firebase/non-blocking-login';
+import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -30,7 +32,8 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await signInWithEmailAndPassword(getAuth(), values.email, values.password);
+      const auth = getAuth();
+      initiateEmailSignIn(auth, values.email, values.password);
       router.push('/');
     } catch (error: any) {
       console.error('Login error:', error);
@@ -42,9 +45,52 @@ export function LoginForm() {
     }
   }
 
+  const handleGoogleSignIn = async () => {
+    try {
+      const auth = getAuth();
+      initiateGoogleSignIn(auth);
+      router.push('/');
+    } catch (error: any) {
+      console.error('Google Sign-in error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Google Sign-in Failed',
+        description: error.message || 'An unexpected error occurred. Please try again.',
+      });
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    try {
+      const auth = getAuth();
+      initiateAppleSignIn(auth);
+      router.push('/');
+    } catch (error: any) {
+      console.error('Apple Sign-in error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Apple Sign-in Failed',
+        description: error.message || 'An unexpected error occurred. Please try again.',
+      });
+    }
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 px-6 pb-6 pt-2">
+        <div className="space-y-2">
+          <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn}>
+            Continue with Google
+          </Button>
+          <Button variant="outline" className="w-full" type="button" onClick={handleAppleSignIn}>
+            Continue with Apple
+          </Button>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Separator className="flex-1" />
+          <span className="text-xs text-muted-foreground">OR</span>
+          <Separator className="flex-1" />
+        </div>
         <FormField
           control={form.control}
           name="email"
