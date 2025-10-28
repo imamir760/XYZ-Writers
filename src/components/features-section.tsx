@@ -1,49 +1,49 @@
-import Image from 'next/image';
 import { CheckCircle2 } from 'lucide-react';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { BarChart, BookCopy, Users } from 'lucide-react';
 
 const features = [
-  { text: 'Guidance from experts with international academic experience.' },
-  { text: 'Support that understands Indian cultural and linguistic contexts.' },
-  { text: 'Flexible scheduling to fit your busy student life.' },
-  { text: 'Confidential and plagiarism-free assistance.' },
+  { 
+    icon: <Users className="h-8 w-8 text-primary" />,
+    title: 'Expert Guidance',
+    text: 'Guidance from experts with international academic experience.' 
+  },
+  { 
+    icon: <BookCopy className="h-8 w-8 text-primary" />,
+    title: 'Cultural Context',
+    text: 'Support that understands Indian cultural and linguistic contexts.' 
+  },
+  { 
+    icon: <BarChart className="h-8 w-8 text-primary" />,
+    title: 'Plagiarism-Free',
+    text: 'Confidential and plagiarism-free assistance.'
+  },
 ];
 
 export function FeaturesSection() {
-  const featureImage = PlaceHolderImages.find(p => p.id === 'feature-image');
-
   return (
     <section id="features" className="py-16 md:py-24 bg-secondary/30">
       <div className="container">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div className="order-2 md:order-1">
-            <h2 className="text-3xl md:text-4xl font-bold font-headline">Why Choose XYZ Writers?</h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              We are more than just a consulting firm. We are your academic partners, dedicated to helping you thrive.
-            </p>
-            <ul className="mt-8 space-y-4">
-              {features.map((feature, index) => (
-                <li key={index} className="flex items-start gap-3">
-                  <CheckCircle2 className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
-                  <span className="text-base">{feature.text}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="order-1 md:order-2">
-            {featureImage && (
-              <div className="aspect-w-3 aspect-h-2">
-                <Image
-                  src={featureImage.imageUrl}
-                  alt={featureImage.description}
-                  width={600}
-                  height={400}
-                  className="rounded-lg shadow-xl object-cover"
-                  data-ai-hint={featureImage.imageHint}
-                />
-              </div>
-            )}
-          </div>
+        <div className="text-center max-w-3xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold font-headline">Why Choose XYZ Writers?</h2>
+          <p className="mt-4 text-lg text-muted-foreground">
+            We are more than just a consulting firm. We are your academic partners, dedicated to helping you thrive.
+          </p>
+        </div>
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+            {features.map((feature, index) => (
+                <Card key={index} className="bg-background/50 backdrop-blur-sm transform hover:-translate-y-2 transition-transform duration-300">
+                    <CardHeader>
+                        <div className="flex items-center gap-4">
+                            {feature.icon}
+                            <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-muted-foreground">{feature.text}</p>
+                    </CardContent>
+                </Card>
+            ))}
         </div>
       </div>
     </section>

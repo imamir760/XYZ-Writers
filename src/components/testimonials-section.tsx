@@ -1,9 +1,8 @@
 'use client';
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Star } from "lucide-react";
 
 const testimonials = [
@@ -46,7 +45,6 @@ export function TestimonialsSection() {
         >
           <CarouselContent>
             {testimonials.map((testimonial, index) => {
-                const avatar = PlaceHolderImages.find(p => p.id === testimonial.avatarId);
                 return (
                     <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
                         <div className="p-2 h-full">
@@ -57,12 +55,9 @@ export function TestimonialsSection() {
                                 </div>
                                 <p className="mt-4 text-base text-muted-foreground flex-grow">"{testimonial.quote}"</p>
                                 <div className="mt-6 flex items-center gap-4 pt-4 border-t w-full">
-                                    {avatar && (
-                                        <Avatar>
-                                            <AvatarImage src={avatar.imageUrl} alt={avatar.description} data-ai-hint={avatar.imageHint} />
-                                            <AvatarFallback>{testimonial.name.charAt(0)}</AvatarFallback>
-                                        </Avatar>
-                                    )}
+                                    <Avatar>
+                                        <AvatarFallback>{testimonial.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                                    </Avatar>
                                     <div>
                                         <p className="font-semibold">{testimonial.name}</p>
                                         <p className="text-xs text-muted-foreground">{testimonial.university}</p>
