@@ -8,6 +8,13 @@ export default {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
+    container: {
+      center: true,
+      padding: '1.5rem',
+      screens: {
+        '2xl': '1400px',
+      },
+    },
     extend: {
       fontFamily: {
         body: ['"PT Sans"', 'sans-serif'],
@@ -98,16 +105,11 @@ export default {
             transform: 'translateY(0)',
           },
         },
-        'grid-pulse': {
-          '0%, 100%': { opacity: '0.2' },
-          '50%': { opacity: '0.5' },
-        }
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
-        'grid-pulse': 'grid-pulse 5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'fade-in-up': 'fade-in-up 0.5s cubic-bezier(0.21, 0.61, 0.35, 1) forwards',
       },
     },
   },
