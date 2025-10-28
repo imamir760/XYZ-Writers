@@ -1,0 +1,117 @@
+/**
+ * @file Firestore Security Rules for XYZ Writers Application
+ *
+ * @corePhilosophy This ruleset enforces a strict user-ownership model, where each user can only access data associated with their own user ID.
+ * @dataStructure All data is nested under the `/users/{userId}` path, ensuring a clear hierarchical structure and simplified authorization.
+ * @keySecurityDecisions
+ *   - User listing is disallowed.
+ *   - Path-based authorization is heavily used to avoid costly `get()` calls.
+ *   - Strong ownership checks are enforced on all write operations.
+ *
+ * @denormalizationForAuthorization Not applicable in this ruleset because authorization is based on the user ID embedded in the document path.
+ * @structuralSegregation Not applicable, all data is private and user-specific.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if the user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper function to check if the user is the owner of the resource
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Helper function to check if the user is the existing owner of the resource
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Enforces that only the authenticated user can access their own StudentProfile.
+     * @path /users/{userId}/studentProfile
+     * @allow (create) - User with ID 'user123' can create their profile if authenticated as 'user123'.
+     *   request.auth.uid: 'user123'
+     *   request.resource.data: { id: 'user123', firstName: 'John', lastName: 'Doe', ... }
+     * @allow (get) - User with ID 'user123' can get their profile if authenticated as 'user123'.
+     *   request.auth.uid: 'user123'
+     * @allow (update) - User with ID 'user123' can update their profile if authenticated as 'user123'.
+     *   request.auth.uid: 'user123'
+     * @allow (delete) - User with ID 'user123' can delete their profile if authenticated as 'user123'.
+     *   request.auth.uid: 'user123'
+     * @deny (create) - User with ID 'user456' cannot create a profile under 'user123'.
+     *   request.auth.uid: 'user456'
+     *   request.resource.data: { id: 'user123', firstName: 'John', lastName: 'Doe', ... }
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/studentProfile {
+      // Read rules
+      allow get: if isOwner(userId);
+      allow list: if false; // Listing student profiles is not allowed.
+
+      // Write rules
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id; // Enforce immutability of userId
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces that only the authenticated user can access their own AssignmentRequests.
+     * @path /users/{userId}/assignmentRequests/{assignmentRequestId}
+     * @allow (create) - User 'user123' can create an assignment request under their user ID.
+     *   request.auth.uid: 'user123'
+     *   request.resource.data: { studentId: 'user123', subject: 'Math', description: 'Help with calculus', ... }
+     * @allow (get) - User 'user123' can get an assignment request under their user ID.
+     *   request.auth.uid: 'user123'
+     * @allow (update) - User 'user123' can update an assignment request under their user ID.
+     *   request.auth.uid: 'user123'
+     * @allow (delete) - User 'user123' can delete an assignment request under their user ID.
+     *   request.auth.uid: 'user123'
+     * @deny (create) - User 'user456' cannot create an assignment request under user 'user123'.
+     *   request.auth.uid: 'user456'
+     *   request.resource.data: { studentId: 'user123', subject: 'Math', description: 'Help with calculus', ... }
+     * @principle Enforces document ownership and validates relational integrity.
+     */
+    match /users/{userId}/assignmentRequests/{assignmentRequestId} {
+      // Read rules
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write rules
+      allow create: if isOwner(userId) && request.resource.data.studentId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.studentId == userId; // studentId should be immutable.
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces that only the authenticated user can access their own Consultations.
+     * @path /users/{userId}/consultations/{consultationId}
+     * @allow (create) - User 'user123' can create a consultation under their user ID.
+     *   request.auth.uid: 'user123'
+     *   request.resource.data: { studentId: 'user123', advisorName: 'Dr. Smith', dateTime: '2024-01-20T10:00:00Z', ... }
+     * @allow (get) - User 'user123' can get a consultation under their user ID.
+     *   request.auth.uid: 'user123'
+     * @allow (update) - User 'user123' can update a consultation under their user ID.
+     *   request.auth.uid: 'user123'
+     * @allow (delete) - User 'user123' can delete a consultation under their user ID.
+     *   request.auth.uid: 'user123'
+     * @deny (create) - User 'user456' cannot create a consultation under user 'user123'.
+     *   request.auth.uid: 'user456'
+     *   request.resource.data: { studentId: 'user123', advisorName: 'Dr. Smith', dateTime: '2024-01-20T10:00:00Z', ... }
+     * @principle Enforces document ownership and validates relational integrity.
+     */
+    match /users/{userId}/consultations/{consultationId} {
+      // Read rules
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      // Write rules
+      allow create: if isOwner(userId) && request.resource.data.studentId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.studentId == userId; // studentId should be immutable.
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

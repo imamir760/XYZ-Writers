@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudentProfile",
+      "type": "object",
+      "description": "Represents a student's profile within the XYZ Writers application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the student profile."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The student's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The student's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The student's email address.",
+          "format": "email"
+        },
+        "major": {
+          "type": "string",
+          "description": "The student's major or field of study."
+        },
+        "university": {
+          "type": "string",
+          "description": "The name of the university the student attends."
+        },
+        "countryOfStudy": {
+          "type": "string",
+          "description": "The country where the student is studying."
+        },
+        "nativeLanguage": {
+          "type": "string",
+          "description": "The student's native Indian language."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "The student's preferred language for the application interface."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "major",
+        "university",
+        "countryOfStudy",
+        "nativeLanguage",
+        "preferredLanguage"
+      ]
+    },
+    "AssignmentRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AssignmentRequest",
+      "type": "object",
+      "description": "Represents a student's request for assignment assistance.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the assignment request."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to StudentProfile. (Relationship: StudentProfile 1:N AssignmentRequest)"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the assignment."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the assignment requirements."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The due date for the assignment.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the assignment request (e.g., 'Open', 'In Progress', 'Completed')."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "subject",
+        "description",
+        "dueDate",
+        "status"
+      ]
+    },
+    "Consultation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Consultation",
+      "type": "object",
+      "description": "Represents a scheduled consultation between a student and an academic advisor.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the consultation."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to StudentProfile. (Relationship: StudentProfile 1:N Consultation)"
+        },
+        "advisorName": {
+          "type": "string",
+          "description": "Name of the advisor."
+        },
+        "dateTime": {
+          "type": "string",
+          "description": "The date and time of the consultation.",
+          "format": "date-time"
+        },
+        "topic": {
+          "type": "string",
+          "description": "The topic of the consultation."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes or details about the consultation."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "advisorName",
+        "dateTime",
+        "topic"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/studentProfile",
+        "definition": {
+          "entityName": "StudentProfile",
+          "schema": {
+            "$ref": "#/backend/entities/StudentProfile"
+          },
+          "description": "Stores student profile information. Only the authenticated user can access their profile. The userId in the path must match request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (student). Corresponds to request.auth.uid."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/assignmentRequests/{assignmentRequestId}",
+        "definition": {
+          "entityName": "AssignmentRequest",
+          "schema": {
+            "$ref": "#/backend/entities/AssignmentRequest"
+          },
+          "description": "Stores assignment requests associated with a student. The studentId is implicitly tied to the userId in the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (student). Corresponds to request.auth.uid."
+            },
+            {
+              "name": "assignmentRequestId",
+              "description": "The unique identifier for the assignment request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/consultations/{consultationId}",
+        "definition": {
+          "entityName": "Consultation",
+          "schema": {
+            "$ref": "#/backend/entities/Consultation"
+          },
+          "description": "Stores consultation records for each student.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (student). Corresponds to request.auth.uid."
+            },
+            {
+              "name": "consultationId",
+              "description": "The unique identifier for the consultation."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support the XYZ Writers application, focusing on student profiles, assignment requests, and consultations. It emphasizes authorization independence through path-based ownership for student-related data.\n\n- `/users/{userId}/studentProfile`: Stores a single student profile per user, ensuring only the authenticated user can access their own profile. The `userId` in the path directly corresponds to `request.auth.uid`.\n- `/users/{userId}/assignmentRequests/{assignmentRequestId}`: Stores assignment requests associated with a specific student. The `studentId` field within each assignment request is implicitly tied to the `userId` in the path, providing secure access control.  Authorization Independence: No `get()` calls are needed to validate ownership because the path itself enforces it.\n- `/users/{userId}/consultations/{consultationId}`: Stores consultation records for each student.  The structure ensures that only the student (identified by `userId`) can access their consultation data.  Authorization Independence: The path-based structure inherently provides access control.\n\nThis structure supports QAPs by:\n\n1.  Enabling secure `list` operations: Rules can efficiently verify that the authenticated user (via `request.auth.uid`) matches the `userId` in the path, without the need to inspect data within the documents.\n2.  Maintaining a homogeneous security posture: Each collection under `/users/{userId}` contains data exclusively owned by that user, simplifying security rule definitions."
+  }
+}
